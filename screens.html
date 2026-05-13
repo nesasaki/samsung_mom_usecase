@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>One UI 10.5 — Dinner with Mom</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, 'Inter', 'Segoe UI', sans-serif;
+  background: #0d1117;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 100vh;
+  padding: 32px 20px 40px;
+  gap: 20px;
+}
+
+/* ── Nav controls ── */
+.nav-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: rgba(255,255,255,0.9);
+}
+
+.nav-btn {
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.15);
+  color: white;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.nav-btn:hover { background: rgba(255,255,255,0.2); }
+.nav-btn:disabled { opacity: 0.3; cursor: default; }
+
+.screen-label {
+  font-size: 13px;
+  color: rgba(255,255,255,0.5);
+  min-width: 200px;
+  text-align: center;
+  letter-spacing: 0.3px;
+}
+.screen-label strong { color: rgba(255,255,255,0.9); font-weight: 600; }
+
+/* ── Phone frame ── */
+.phone-frame {
+  width: 393px;
+  background: #111;
+  border-radius: 52px;
+  padding: 10px;
+  box-shadow:
+    0 0 0 1px #2a2a2a,
+    0 0 0 3px #1a1a1a,
+    0 40px 100px rgba(0,0,0,0.8),
+    inset 0 1px 0 rgba(255,255,255,0.05);
+  flex-shrink: 0;
+}
+
+.phone-screen {
+  width: 100%;
+  height: 830px;
+  border-radius: 44px;
+  overflow: hidden;
+  position: relative;
+  background: #f2f2f7;
+}
+
+/* Dynamic island */
+.dynamic-island {
+  position: absolute;
+  top: 14px; left: 50%;
+  transform: translateX(-50%);
+  width: 118px; height: 34px;
+  background: #000;
+  border-radius: 20px;
+  z-index: 200;
+  pointer-events: none;
+}
+
+/* ── Screen base ── */
+.screen {
+  position: absolute; inset: 0;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+.screen.active { display: flex; }
+
+/* Backgrounds */
+.bg-home {
+  background: linear-gradient(155deg, #dbeafe 0%, #ede9fe 45%, #fce7f3 100%);
+}
+.bg-lock {
+  background: linear-gradient(180deg, #06060f 0%, #0d1425 55%, #111827 100%);
+}
+.bg-relation {
+  background: linear-gradient(155deg, #fff1f5 0%, #fce7f3 45%, #ede9fe 100%);
+}
+
+/* ── Status bar ── */
+.status-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 28px 6px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+}
+.status-bar .stime {
+  font-size: 15px; font-weight: 700; letter-spacing: -0.3px;
+}
+.status-icons { display: flex; gap: 5px; align-items: center; font-size: 13px; }
+.dark-status .stime, .dark-status .status-icons { color: #fff; }
+.light-status .stime, .light-status .status-icons { color: #1a1a2e; }
+
+/* ── Home clock widget ── */
+.home-clock {
+  text-align: center;
+  padding: 16px 24px 12px;
+  flex-shrink: 0;
+}
+.home-clock .ctime {
+  font-size: 62px; font-weight: 200; color: #1a1a2e;
+  letter-spacing: -3px; line-height: 1;
+}
+.home-clock .cdate { font-size: 15px; color: #6b7280; margin-top: 4px; font-weight: 400; }
+
+/* ── Lock clock ── */
+.lock-clock {
+  text-align: center;
+  padding: 24px 24px 12px;
+  flex-shrink: 0;
+}
+.lock-badge {
+  display: inline-block;
+  background: rgba(255,255,255,0.12);
+  backdrop-filter: blur(8px);
+  border-radius: 20px; padding: 4px 14px;
+  font-size: 12px; color: rgba(255,255,255,0.75);
+  margin-bottom: 10px;
+}
+.lock-clock .ctime {
+  font-size: 80px; font-weight: 200; color: #fff;
+  letter-spacing: -4px; line-height: 1;
+}
+.lock-clock .cdate { font-size: 16px; color: rgba(255,255,255,0.65); margin-top: 6px; }
+
+/* ── Scroll area ── */
+.screen-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 16px 16px;
+  display: flex; flex-direction: column; gap: 10px;
+  scrollbar-width: none;
+}
+.screen-body::-webkit-scrollbar { display: none; }
+
+/* ── Section label ── */
+.slabel {
+  font-size: 11px; font-weight: 700;
+  color: rgba(0,0,0,0.35);
+  text-transform: uppercase; letter-spacing: 0.9px;
+  padding: 0 4px;
+}
+.dark-label { color: rgba(255,255,255,0.35); }
+
+/* ── Cards ── */
+.card {
+  background: #fff;
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: 0 2px 20px rgba(0,0,0,0.08);
+  animation: cardIn 0.35s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+.card-dark {
+  background: rgba(255,255,255,0.10);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.12);
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.card-head {
+  display: flex; align-items: flex-start; gap: 12px;
+  margin-bottom: 14px;
+}
+.card-icon { font-size: 24px; flex-shrink: 0; line-height: 1; margin-top: 1px; }
+.card-title { font-size: 16px; font-weight: 700; color: #111; line-height: 1.3; }
+.card-sub { font-size: 13px; color: #6b7280; margin-top: 2px; line-height: 1.4; }
+.card-body { font-size: 14px; color: #374151; line-height: 1.6; margin-bottom: 16px; }
+
+.dark-card .card-title { color: #fff; }
+.dark-card .card-sub { color: rgba(255,255,255,0.6); }
+.dark-card .card-body { color: rgba(255,255,255,0.75); }
+
+/* ── Agent judgment line ── */
+.judgment {
+  font-size: 12px; color: #9ca3af; font-style: italic;
+  margin-top: 10px; line-height: 1.5;
+}
+
+/* ── Separator ── */
+.sep { height: 1px; background: #f3f4f6; margin: 14px 0; }
+.sep-dark { background: rgba(255,255,255,0.1); }
+
+/* ── Buttons ── */
+.btns { display: flex; flex-direction: column; gap: 8px; }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.btn {
+  border: none; border-radius: 50px;
+  padding: 12px 22px; font-size: 14px; font-weight: 700;
+  cursor: pointer; font-family: inherit;
+  transition: all 0.15s ease; white-space: nowrap;
+  text-align: center;
+}
+.btn:active { transform: scale(0.96); }
+
+.btn-p { background: #1259C3; color: #fff; }
+.btn-p:hover { background: #0e4ba8; }
+.btn-s { background: #EEF3FF; color: #1259C3; }
+.btn-s:hover { background: #dce9ff; }
+.btn-t { background: transparent; color: #9ca3af; font-weight: 500; padding: 10px 16px; }
+.btn-w { background: rgba(255,255,255,0.15); color: #fff; }
+.btn-w:hover { background: rgba(255,255,255,0.25); }
+
+/* ── Hero card (Screen 3) ── */
+.hero-card {
+  background: #fff;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 6px 32px rgba(18, 89, 195, 0.2);
+  animation: cardIn 0.4s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+.hero-top {
+  background: linear-gradient(135deg, #1259C3 0%, #6d28d9 100%);
+  padding: 22px 20px 18px;
+  color: #fff;
+}
+.hero-star-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(255,255,255,0.18); border-radius: 50px;
+  padding: 4px 12px; font-size: 12px; font-weight: 700;
+  margin-bottom: 12px;
+}
+.hero-name { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 4px; }
+.hero-cuisine { font-size: 14px; opacity: 0.8; margin-bottom: 14px; }
+.hero-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 20px; padding: 5px 12px;
+  font-size: 12px; font-weight: 600;
+}
+.hero-body { padding: 20px; }
+
+/* Inference quote — the hero moment */
+.inference {
+  background: linear-gradient(135deg, #fffbeb, #fef9c3);
+  border-left: 3px solid #f59e0b;
+  border-radius: 0 14px 14px 0;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  font-size: 13px; color: #374151;
+  line-height: 1.65; font-style: italic;
+}
+
+/* ── Option card (Screen 4) ── */
+.opt-card {
+  background: #fff; border-radius: 18px; padding: 16px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  animation: cardIn 0.35s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+.opt-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+.opt-name { font-size: 16px; font-weight: 800; color: #111; }
+.opt-rec-badge { background: #dcfce7; color: #16a34a; border-radius: 20px; padding: 3px 10px; font-size: 11px; font-weight: 700; }
+.opt-meta { font-size: 12px; color: #6b7280; line-height: 1.5; margin-bottom: 6px; }
+.opt-access { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.ok { color: #16a34a; }
+.warn { color: #d97706; }
+.opt-note { font-size: 12px; color: #9ca3af; font-style: italic; margin-bottom: 12px; }
+
+/* ── Booking detail box ── */
+.bk-box {
+  background: #f8faff; border-radius: 16px; padding: 16px; margin-bottom: 16px;
+}
+.bk-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 0; font-size: 14px;
+}
+.bk-row + .bk-row { border-top: 1px solid #eef0f6; }
+.bk-label { color: #9ca3af; font-size: 12px; font-weight: 500; }
+.bk-val { color: #111; font-weight: 700; text-align: right; max-width: 180px; }
+
+/* ── Person header (relationship surface) ── */
+.person-header {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 16px 24px 12px; flex-shrink: 0;
+}
+.person-avatar {
+  width: 76px; height: 76px; border-radius: 50%;
+  background: linear-gradient(135deg, #f9a8d4, #c084fc);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 34px; margin-bottom: 8px;
+  box-shadow: 0 6px 20px rgba(192,132,252,0.45);
+}
+.person-name { font-size: 22px; font-weight: 800; color: #1a1a2e; }
+.person-detail { font-size: 13px; color: #6b7280; margin-top: 3px; }
+
+/* ── Message card ── */
+.msg-from {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12px; color: #9ca3af; margin-bottom: 10px;
+}
+.wa-chip {
+  background: #25d366; color: #fff;
+  border-radius: 20px; padding: 1px 8px;
+  font-size: 10px; font-weight: 700;
+}
+.msg-text { font-size: 20px; font-weight: 600; color: #111; line-height: 1.35; margin-bottom: 10px; }
+.agent-note { font-size: 12px; color: #9ca3af; font-style: italic; margin-bottom: 16px; }
+
+/* ── Draft message block ── */
+.draft {
+  background: #f0f9ff;
+  border-left: 3px solid #38bdf8;
+  border-radius: 0 12px 12px 0;
+  padding: 12px 14px; margin-bottom: 16px;
+  font-size: 13px; color: #374151;
+  font-style: italic; line-height: 1.6;
+}
+
+/* ── Working state lines ── */
+.wl { font-size: 13px; color: #6b7280; padding: 3px 0; opacity: 0; transform: translateY(5px); transition: all 0.4s ease; }
+.wl.vis { opacity: 1; transform: translateY(0); }
+
+.dots { display: flex; gap: 6px; margin: 14px 0 10px; }
+.dot {
+  width: 9px; height: 9px; border-radius: 50%; background: #1259C3;
+  animation: dotPulse 1.4s ease-in-out infinite;
+}
+.dot:nth-child(2) { animation-delay: 0.2s; }
+.dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dotPulse {
+  0%, 80%, 100% { transform: scale(0.7); opacity: 0.35; }
+  40% { transform: scale(1.1); opacity: 1; }
+}
+
+/* ── Ride card elements ── */
+.ride-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 0; border-bottom: 1px solid #f3f4f6;
+}
+.ride-row:last-child { border-bottom: none; }
+.ride-info .rname { font-size: 15px; font-weight: 700; color: #111; }
+.ride-info .rtime { font-size: 12px; color: #6b7280; margin-top: 2px; }
+.ride-right { display: flex; align-items: center; gap: 10px; }
+.ride-price { font-size: 16px; font-weight: 800; color: #1259C3; }
+.cheap-badge { background: #dcfce7; color: #16a34a; border-radius: 20px; padding: 2px 9px; font-size: 11px; font-weight: 700; }
+
+/* ── Driver card ── */
+.driver-info {
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(255,255,255,0.12); border-radius: 16px; padding: 14px; margin-bottom: 14px;
+}
+.driver-avatar {
+  width: 52px; height: 52px; border-radius: 50%;
+  background: linear-gradient(135deg, #93c5fd, #6366f1);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; flex-shrink: 0;
+}
+.driver-name { font-size: 15px; font-weight: 700; color: #fff; }
+.driver-meta { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 2px; }
+.plate {
+  margin-left: auto;
+  background: #1a1a2e; color: #fff;
+  border-radius: 6px; padding: 5px 10px;
+  font-size: 12px; font-weight: 800; letter-spacing: 1.5px;
+  border: 1px solid rgba(255,255,255,0.2);
+}
+
+/* ── Photo collage ── */
+.photo-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  border-radius: 18px; overflow: hidden; margin-bottom: 16px;
+}
+.photo-cell { aspect-ratio: 1; border-radius: 8px; overflow: hidden; }
+.photo-cell.wide { grid-column: span 2; aspect-ratio: 16/9; }
+
+.photo-a {
+  background: linear-gradient(135deg, #fde68a 0%, #f59e0b 50%, #d97706 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 40px;
+}
+.photo-b {
+  background: linear-gradient(135deg, #fecdd3 0%, #fb7185 50%, #e11d48 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px;
+}
+.photo-c {
+  background: linear-gradient(135deg, #bbf7d0 0%, #34d399 50%, #059669 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px;
+}
+.photo-d {
+  background: linear-gradient(135deg, #bfdbfe 0%, #60a5fa 50%, #3b82f6 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px;
+}
+
+/* ── Home bar ── */
+.home-bar-wrap {
+  height: 30px; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.hbar { width: 134px; height: 5px; border-radius: 3px; background: rgba(0,0,0,0.2); }
+.hbar-l { background: rgba(255,255,255,0.3); }
+
+/* ── Toast ── */
+.toast {
+  position: absolute; bottom: 44px; left: 50%;
+  transform: translateX(-50%) translateY(70px);
+  background: rgba(17,17,17,0.88);
+  color: #fff; border-radius: 22px; padding: 10px 20px;
+  font-size: 13px; font-weight: 600;
+  white-space: nowrap; transition: transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);
+  z-index: 300; pointer-events: none; backdrop-filter: blur(10px);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ── Screen dots ── */
+.screen-dots {
+  display: flex; gap: 5px; justify-content: center; flex-wrap: wrap;
+  max-width: 393px;
+}
+.sdot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  cursor: pointer; transition: all 0.3s;
+}
+.sdot.on { background: white; width: 20px; border-radius: 4px; }
+
+/* ── Calendar event tile ── */
+.cal-tile {
+  display: flex; align-items: center; gap: 12px;
+  background: #f8faff; border-radius: 14px; padding: 14px 16px;
+}
+.cal-dot { width: 10px; height: 10px; border-radius: 50%; background: #1259C3; flex-shrink: 0; }
+.cal-text { font-size: 13px; color: #374151; font-weight: 500; }
+
+/* Subtle star color */
+.star { color: #f59e0b; }
+
+/* Lyft purple */
+.lyft { color: #EA0029; }
+
+/* Scroll padding for hero */
+.pt-hero { padding-top: 56px; }
+</style>
+</head>
+<body>
+
+<!-- Nav bar -->
+<div class="nav-bar">
+  <button class="nav-btn" id="btnPrev" onclick="prevScreen()">←</button>
+  <span class="screen-label" id="screenLabel"><strong>Screen 1</strong> — Mother's Day prompt</span>
+  <button class="nav-btn" id="btnNext" onclick="nextScreen()">→</button>
+</div>
+
+<!-- Phone -->
+<div class="phone-frame">
+  <div class="phone-screen">
+    <div class="dynamic-island"></div>
+    <div class="toast" id="toast"></div>
+
+    <!-- ══════════════════════════════════════════════
+         SCREEN 1 — Proactive surface: Mother's Day prompt
+         ══════════════════════════════════════════════ -->
+    <div class="screen bg-home active" id="s0">
+      <div class="status-bar light-status">
+        <span class="stime">10:02</span>
+        <div class="status-icons">▲ ● ●●● 🔋</div>
+      </div>
+      <div class="home-clock">
+        <div class="ctime">10:02</div>
+        <div class="cdate">Sunday, May 4</div>
+      </div>
+      <div class="screen-body">
+        <div class="slabel">Agent</div>
+        <div class="card">
+          <div class="card-head">
+            <span class="card-icon">🌸</span>
+            <div>
+              <div class="card-title">Mother's Day is next Sunday.</div>
+              <div class="card-sub">Want to plan something with Mom?</div>
+            </div>
+          </div>
+          <div class="judgment">Based on your calendar — you're free Sunday.</div>
+          <div class="sep"></div>
+          <div class="btn-row">
+            <button class="btn btn-p" onclick="goTo(1)">Let's plan it</button>
+            <button class="btn btn-s" onclick="showToast('Reminder set for Wednesday')">Remind me later</button>
+          </div>
+        </div>
+      </div>
+      <div class="home-bar-wrap"><div class="hbar"></div></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         SCREEN 2 — Agent working state: researching
+         ══════════════════════════════════════════════ -->
+    <div class="screen bg-home" id="s1">
+      <div class="status-bar light-status">
+        <span class="stime">10:02</span>
+        <div class="status-icons">▲ ● ●●● 🔋</div>
+      </div>
+      <div class="home-clock">
+        <div class="ctime">10:02</div>
+        <div class="cdate">Sunday, May 4</div>
+      </div>
+      <div class="screen-body">
+        <div class="slabel">Agent · Working</div>
+        <div class="card">
+          <div class="card-head">
+            <span class="card-icon">🔍</span>
+            <div>
+              <div class="card-title">Finding options near you both...</div>
+            </div>
+          </div>
+          <div class="dots">
+            <div class="dot"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+          </div>
+          <div class="wl" id="wl1">Checking your locations...</div>
+          <div class="wl" id="wl2">Reading your past restaurants with Mom...</div>
+          <div class="wl" id="wl3">Checking accessibility...</div>
+        </div>
+      </div>
+      <div class="home-bar-wrap"><div class="hbar"></div></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         SCREEN 3 — Hero beat: restaurant recommendation ★
+         ══════════════════════════════════════════════ -->
+    <div class="screen bg-home" id="s2">
+      <div class="status-bar light-status" style="position:absolute;top:0;left:0;right:0;">
+        <span class="stime">10:02</span>
+        <div class="status-icons">▲ ● ●●● 🔋</div>
+      </div>
+      <div class="screen-body pt-hero">
+        <div class="slabel">Agent · <span class="star">★</span> Recommendation</div>
+        <div class="hero-card">
+          <div class="hero-top">
+            <div class="hero-star-badge"><span class="star">★</span> Recommended</div>
+            <div class="hero-name">Tasca</div>
+            <div class="hero-cuisine">Mediterranean · Midwood</div>
+            <div class="hero-tags">
+              <span class="hero-tag">✓ Step-free entrance</span>
+              <span class="hero-tag">📍 Halfway for both</span>
+              <span class="hero-tag">🕐 Sunday 12:30 pm</span>
+            </div>
+          </div>
+          <div class="hero-body">
+            <div class="inference">
+              "Mom mentioned her knee was bothering her in a WhatsApp message last Tuesday. Two of the three options have stairs. I've prioritized the step-free option."
+            </div>
+            <div class="btns">
+              <button class="btn btn-p" onclick="goTo(4)">Book Tasca</button>
+              <button class="btn btn-s" onclick="goTo(3)">See all 3 options</button>
+              <button class="btn btn-t" onclick="goTo(4)">Ask Mom what she'd prefer</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="home-bar-wrap"><div class="hbar"></div></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         SCREEN 4 — All 3 options view
+         ══════════════════════════════════════════════ -->
+    <div class="screen bg-home" id="s3">
+      <div class="status-bar light-status" style="position:absolute;top:0;left:0;right:0;">
+        <span class="stime">10:03</span>
+        <div class="status-icons">▲ ● ●●● 🔋</div>
+      </div>
+      <div class="screen-body pt-hero">
+        <div class="slabel">Agent · All Options</div>
+
+        <div class="opt-card">
+          <div class="opt-head">
+            <div class="opt-name">Tasca</div>
+            <span class="opt-rec-badge">Recommended</span>
+          </div>
+          <div class="opt-meta">Mediterranean · Midwood · 2.1 mi from you, 1.8 mi from Mom</div>
+          <div class="opt-access ok">✓ Step-free entrance</div>
+          <div class="opt-meta">Sunday 12:30 pm available</div>
+          <div class="opt-note">"Closest to halfway. Step-free."</div>
+          <button class="btn btn-p" style="width:100%;" onclick="goTo(4)">Book this</button>
+        </div>
+
+        <div class="opt-card" style="animation-delay:0.06s;">
+          <div class="opt-head">
+            <div class="opt-name">Lula's</div>
+          </div>
+          <div class="opt-meta">American · Park Slope · 1.4 mi from you, 3.1 mi from Mom</div>
+          <div class="opt-access warn">⚠ Entrance has 4 stairs</div>
+          <div class="opt-meta">Sunday 1:00 pm available</div>
+          <div class="opt-note">"Closer to you. Mom would travel further."</div>
+          <button class="btn btn-s" style="width:100%;" onclick="goTo(4)">Book this</button>
+        </div>
+
+        <div class="opt-card" style="animation-delay:0.12s;">
+          <div class="opt-head">
+            <div class="opt-name">Olea</div>
+          </div>
+          <div class="opt-meta">Mediterranean · Fort Greene · 2.8 mi from you, 2.5 mi from Mom</div>
+          <div class="opt-access warn">⚠ Entrance has 6 stairs</div>
+          <div class="opt-meta">Sunday 12:00 pm or 1:30 pm available</div>
+          <div class="opt-note">"You came here for your birthday 8 months ago."</div>
+          <button class="btn btn-s" style="width:100%;" onclick="goTo(4)">Book this</button>
+        </div>
+      </div>
+      <div class="home-bar-wrap"><div class="hbar"></div></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         SCREEN 5 — Booking confirmation
+         ══════════════════════════════════════════════ -->
+    <div class="screen bg-home" id="s4">
+      <div class="status-bar light-status" style="position:absolute;top:0;left:0;right:0;">
+        <span class="stime">10:04</span>
+        <div class="status-icons">▲ ● ●●● 🔋</div>
+      </div>
+      <div class="screen-body pt-hero">
+        <div class="slabel">Agent · Confirm Booking</div>
+        <div class="card">
+          <div class="card-head">
+            <span class="card-icon">🍽️</span>
+            <div>
+              <div class="card-title">Ready to book Tasca</div>
+              <div class="card-sub">Review before confirming</div>
+            </div>
+          </div>
+          <div class="bk-box">
+            <div class="bk-row"><span class="bk-label">Restaurant</span><span class="bk-val">Tasca</span></div>
+            <div class="bk-row"><span class="bk-label">Date</span><span class="bk-val">Sunday, May 11</span></div>
+            <div class="bk-row"><span class="bk-label">Time</span><span class="bk-val">12:30 PM</span></div>
+            <div class="bk-row"><span class="bk-label">Party size</span><span class="bk-val">2 guests</span></div>
+            <div class="bk-row"><span class="bk-label">Address</span><span class="bk-val">423 Marlborough Rd, Brooklyn</span></div>
+          </div>
+          <div class="card-body">Booking under your name. Mom will receive a confirmation via WhatsApp.</div>
+          <div class="btns">
+            <button class="btn btn-p" onclick="confirmBooking()">Confirm booking</button>
+            <button class="btn btn-s">Change time</button>
+            <button class="btn btn-t">Cancel</button>
+          </div>
+        </div>
+      </div>
+      <div class="home-bar-wrap"><div class="hbar"></div></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         SCREEN 6 — Mom's reply: "Yes! Love that place."
+         ══════════════════════════════════════════════ -->
+    <div class="screen bg-relation" id="s5">
+      <div class="status-bar light-status">
+        <span class="stime">10:06</span>
+        <div class="status-icons">▲ ● ●●● 🔋</div>
+      </div>
+      <div class="person-header">
+        <div class="person-avatar">👩</div>
+        <div class="person-name">Mom</div>
+        <div class="person-detail">via WhatsApp · just now</div>
+      </div>
+      <div class="screen-body" style="padding-top:0;">
+        <div class="card">
+          <div class="msg-from">
+            <span style="display:inline-block;width:8px;height:8px;background:#25d366;border-radius:50%;"></span>
+            <span class="wa-chip">WhatsApp</span>
+            <span>just now</span>
+          </div>
+          <div class="msg-text">"Yes! Love that place 😊"</div>
+          <div class="agent-note">She's confirmed. Reservation is set.</div>
+          <div class="btn-row">
+            <button class="btn btn-p" onclick="goTo(6)">Great</button>
+            <button class="btn btn-s">Reply to Mom</button>
+          </div>
+        </div>
+        <div class="cal-tile">
+          <div class="cal-dot"></div>
+          <div class="cal-text">Brunch with Mom · Sunday 12:30 pm · Tasca</div>
+        </div>
+      </div>
+      <div class="home-bar-wrap"><div class="hbar"></div></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         SCREEN 7 — Day-of morning check-in (lock screen)
+         ══════════════════════════════════════════════ -->
+    <div class="screen bg-lock" id="s6">
+      <div class="status-bar dark-status">
+        <span class="stime">8:30</span>
+        <div class="status-icons">▲ ● ●●● 🔋</div>
+      </div>
+      <div class="lock-clock">
+        <div class="lock-badge">Mother's Day · Sunday, May 11</div>
+        <div class="ctime">8:30</div>
+        <div class="cdate">Sunday, May 11</div>
+      </div>
+      <div class="screen-body">
+        <div class="slabel dark-label">Morning</div>
+        <div class="card card-dark dark-card">
+          <div class="card-head">
+            <span class="card-icon">🌸</span>
+            <div>
+              <div class="card-title">Mother's Day · Brunch at Tasca · 12:30 pm</div>
+            </div>
+          </div>
+          <div class="card-body">Check in with Mom to confirm — want me to send a message?</div>
+          <div class="draft">
+            "Morning Mom! So excited for today — see you at Tasca at 12:30 🤍"
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-p" onclick="sendMorning()">Send</button>
+            <button class="btn btn-w">Edit</button>
+            <button class="btn btn-t" style="color:rgba(255,255,255,0.4);">Skip</button>
+          </div>
+        </div>
+      </div>
+      <div class="home-bar-wrap"><div class="hbar hbar-l"></div></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         SCREEN 8 — Mom's response to morning check-in
+         ══════════════════════════════════════════════ -->
+    <div class="screen bg-lock" id="s7">
+      <div class="status-bar dark-status">
+        <span class="stime">8:34</span>
+        <div class="status-icons">▲ ● ●●● 🔋</div>
+      </div>
+      <div class="lock-clock">
+        <div class="ctime">8:34</div>
+        <div class="cdate">Sunday, May 11</div>
+      </div>
+      <div class="screen-body">
+        <div class="slabel dark-label">Mom replied</div>
+        <div class="card card-dark dark-card">
+          <div class="msg-from">
+            <span style="display:inline-block;width:8px;height:8px;background:#25d366;border-radius:50%;"></span>
+            <span class="wa-chip">WhatsApp</span>
+            <span style="color:rgba(255,255,255,0.5);">8:34 am</span>
+          </div>
+          <div class="msg-text" style="color:#fff;">"Can't wait! Leaving at noon 💕"</div>
+          <div class="agent-note" style="color:rgba(255,255,255,0.45);">She's confirmed. All set for 12:30.</div>
+          <div class="btn-row">
+            <button class="btn btn-p" onclick="goTo(8)">Perfect</button>
+            <button class="btn btn-w">Reply</button>
+          </div>
+        </div>
+      </div>
+      <div class="home-bar-wrap"><div class="hbar hbar-l"></div></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         SCREEN 9 — 2 hours prior: ride suggestion
+         ══════════════════════════════════════════════ -->
+    <div class="screen bg-home" id="s8">
+      <div class="status-bar light-status">
+        <span class="stime">10:30</span>
+        <div class="status-icons">▲ ● ●●● 🔋</div>
+      </div>
+      <div class="home-clock">
+        <div class="ctime">10:30</div>
+        <div class="cdate">Sunday, May 11</div>
+      </div>
+      <div class="screen-body">
+        <div class="slabel">Agent</div>
+        <div class="card">
+          <div class="card-head">
+            <span class="card-icon">🚗</span>
+            <div>
+              <div class="card-title">Leaving for Tasca around noon?</div>
+            </div>
+          </div>
+          <div class="card-body">
+            Lyft is cheapest right now — $12 estimated. Uber is $16.<br><br>
+            Leaves you time to arrive by 12:25.
+          </div>
+          <div class="judgment">Based on your usual travel time to this neighborhood — 22 min.</div>
+          <div class="sep"></div>
+          <div class="btns">
+            <button class="btn btn-p" onclick="goTo(9)">Book Lyft — $12</button>
+            <button class="btn btn-s" onclick="goTo(10)">See other options</button>
+            <button class="btn btn-t" onclick="showToast('Got it — you\'ve got it covered')">I'll handle it</button>
+          </div>
+        </div>
+      </div>
+      <div class="home-bar-wrap"><div class="hbar"></div></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         SCREEN 10 — Lyft booking confirmation
+         ══════════════════════════════════════════════ -->
+    <div class="screen bg-home" id="s9">
+      <div class="status-bar light-status" style="position:absolute;top:0;left:0;right:0;">
+        <span class="stime">10:31</span>
+        <div class="status-icons">▲ ● ●●● 🔋</div>
+      </div>
+      <div class="screen-body pt-hero">
+        <div class="slabel">Agent · Confirm Ride</div>
+        <div class="card">
+          <div class="card-head">
+            <span class="card-icon" style="font-size:28px;">🟣</span>
+            <div>
+              <div class="card-title">Lyft Standard</div>
+              <div class="card-sub">Cheapest option · Pickup at 12:05 pm</div>
+            </div>
+          </div>
+          <div class="bk-box">
+            <div class="bk-row"><span class="bk-label">Pickup</span><span class="bk-val">Home · 12:05 pm</span></div>
+            <div class="bk-row"><span class="bk-label">Drop-off</span><span class="bk-val">Tasca, 423 Marlborough Rd</span></div>
+            <div class="bk-row"><span class="bk-label">Estimated fare</span><span class="bk-val" style="color:#1259C3;">$12</span></div>
+            <div class="bk-row"><span class="bk-label">Duration</span><span class="bk-val">~22 min</span></div>
+          </div>
+          <div class="btns">
+            <button class="btn btn-p" onclick="confirmRide()">Confirm ride</button>
+            <button class="btn btn-s">Change pickup time</button>
+            <button class="btn btn-t">Cancel</button>
+          </div>
+        </div>
+      </div>
+      <div class="home-bar-wrap"><div class="hbar"></div></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         SCREEN 10A — Alternative ride options
+         ══════════════════════════════════════════════ -->
+    <div class="screen bg-home" id="s10">
+      <div class="status-bar light-status" style="position:absolute;top:0;left:0;right:0;">
+        <span class="stime">10:31</span>
+        <div class="status-icons">▲ ● ●●● 🔋</div>
+      </div>
+      <div class="screen-body pt-hero">
+        <div class="slabel">Agent · Ride Options</div>
+        <div class="card">
+          <div class="card-head">
+            <span class="card-icon">🚗</span>
+            <div>
+              <div class="card-title">Pick your ride</div>
+              <div class="card-sub">Prices updated now</div>
+            </div>
+          </div>
+          <div class="ride-row">
+            <div class="ride-info">
+              <div class="rname">Lyft Standard</div>
+              <div class="rtime">22 min · arrives 12:27</div>
+            </div>
+            <div class="ride-right">
+              <span class="cheap-badge">★ Cheapest</span>
+              <span class="ride-price">$12</span>
+              <button class="btn btn-p" style="padding:8px 14px;font-size:13px;" onclick="goTo(9)">Book</button>
+            </div>
+          </div>
+          <div class="ride-row">
+            <div class="ride-info">
+              <div class="rname">Uber X</div>
+              <div class="rtime">20 min · arrives 12:25</div>
+            </div>
+            <div class="ride-right">
+              <span class="ride-price">$16</span>
+              <button class="btn btn-s" style="padding:8px 14px;font-size:13px;" onclick="goTo(9)">Book</button>
+            </div>
+          </div>
+          <div class="ride-row">
+            <div class="ride-info">
+              <div class="rname">Lyft XL</div>
+              <div class="rtime">24 min · More space</div>
+            </div>
+            <div class="ride-right">
+              <span class="ride-price">$18</span>
+              <button class="btn btn-s" style="padding:8px 14px;font-size:13px;" onclick="goTo(9)">Book</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="home-bar-wrap"><div class="hbar"></div></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         SCREEN 11 — Driver en route
+         ══════════════════════════════════════════════ -->
+    <div class="screen bg-lock" id="s11">
+      <div class="status-bar dark-status">
+        <span class="stime">12:05</span>
+        <div class="status-icons">▲ ● ●●● 🔋</div>
+      </div>
+      <div class="lock-clock" style="padding-top:16px;">
+        <div class="lock-badge">Your Lyft is on the way</div>
+        <div class="ctime" style="font-size:60px;">5 min</div>
+        <div class="cdate">away</div>
+      </div>
+      <div class="screen-body">
+        <div class="slabel dark-label">Driver</div>
+        <div class="card card-dark dark-card">
+          <div class="card-head">
+            <span class="card-icon">🚗</span>
+            <div>
+              <div class="card-title">Your Lyft is 5 minutes away.</div>
+              <div class="card-sub">Heads up — leave now to meet him.</div>
+            </div>
+          </div>
+          <div class="driver-info">
+            <div class="driver-avatar">👨</div>
+            <div>
+              <div class="driver-name">Marcus</div>
+              <div class="driver-meta">⭐ 4.9 · Grey Toyota Camry</div>
+            </div>
+            <div class="plate">JKL 449</div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-p" onclick="showToast('Opening Lyft...')">Track in Lyft</button>
+            <button class="btn btn-w" onclick="goTo(12)">OK</button>
+          </div>
+        </div>
+      </div>
+      <div class="home-bar-wrap"><div class="hbar hbar-l"></div></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         SCREEN 12 — Post-dinner: photo animation
+         ══════════════════════════════════════════════ -->
+    <div class="screen bg-home" id="s12">
+      <div class="status-bar light-status">
+        <span class="stime">3:04</span>
+        <div class="status-icons">▲ ● ●●● 🔋</div>
+      </div>
+      <div class="home-clock">
+        <div class="ctime">3:04</div>
+        <div class="cdate">Sunday, May 11</div>
+      </div>
+      <div class="screen-body">
+        <div class="slabel">Agent · Memory</div>
+        <div class="card">
+          <div class="card-head">
+            <span class="card-icon">🌸</span>
+            <div>
+              <div class="card-title">From today with Mom</div>
+              <div class="card-sub">Want to send this to Mom?</div>
+            </div>
+          </div>
+          <div class="photo-grid">
+            <div class="photo-cell wide photo-a">🍽️</div>
+            <div class="photo-cell photo-b">🌸</div>
+            <div class="photo-cell photo-c">🥂</div>
+            <div class="photo-cell photo-d">👩‍👧</div>
+          </div>
+          <div class="btns">
+            <button class="btn btn-p" onclick="sendPhoto()">Send to Mom</button>
+            <button class="btn btn-s">Edit selection</button>
+            <button class="btn btn-s" onclick="showToast('Saved to Mom\'s album')">Save for yourself</button>
+            <button class="btn btn-t" onclick="showToast('Skipped')">Skip</button>
+          </div>
+        </div>
+      </div>
+      <div class="home-bar-wrap"><div class="hbar"></div></div>
+    </div>
+
+  </div><!-- /phone-screen -->
+</div><!-- /phone-frame -->
+
+<!-- Screen dots -->
+<div class="screen-dots" id="dots"></div>
+
+<script>
+const SCREENS = [
+  { id:'s0',  label:'Screen 1 — Mother\'s Day prompt' },
+  { id:'s1',  label:'Screen 2 — Agent working state' },
+  { id:'s2',  label:'Screen 3 — Restaurant recommendation ★' },
+  { id:'s3',  label:'Screen 4 — All 3 options' },
+  { id:'s4',  label:'Screen 5 — Booking confirmation' },
+  { id:'s5',  label:'Screen 6 — Mom\'s reply' },
+  { id:'s6',  label:'Screen 7 — Day-of morning check-in' },
+  { id:'s7',  label:'Screen 8 — Mom\'s response' },
+  { id:'s8',  label:'Screen 9 — Ride suggestion' },
+  { id:'s9',  label:'Screen 10 — Lyft booking confirmation' },
+  { id:'s10', label:'Screen 10A — Alternative ride options' },
+  { id:'s11', label:'Screen 11 — Driver en route' },
+  { id:'s12', label:'Screen 12 — Post-dinner photo' },
+];
+
+let current = 0;
+
+// Build dots
+const dotsEl = document.getElementById('dots');
+SCREENS.forEach((_, i) => {
+  const d = document.createElement('div');
+  d.className = 'sdot' + (i===0?' on':'');
+  d.onclick = () => goTo(i);
+  dotsEl.appendChild(d);
+});
+
+function goTo(idx) {
+  if (idx < 0 || idx >= SCREENS.length) return;
+  document.getElementById(SCREENS[current].id).classList.remove('active');
+  dotsEl.children[current].classList.remove('on');
+  current = idx;
+  const el = document.getElementById(SCREENS[current].id);
+  el.classList.add('active');
+  dotsEl.children[current].classList.add('on');
+  document.getElementById('screenLabel').innerHTML = '<strong>' + SCREENS[current].label.split('—')[0].trim() + '</strong> —' + (SCREENS[current].label.split('—')[1]||'');
+  document.getElementById('btnPrev').disabled = current === 0;
+  document.getElementById('btnNext').disabled = current === SCREENS.length - 1;
+
+  // Trigger screen-specific animations
+  if (idx === 1) animateWorkingLines();
+}
+
+function prevScreen() { goTo(current - 1); }
+function nextScreen() { goTo(current + 1); }
+
+// Init button states
+document.getElementById('btnPrev').disabled = true;
+
+// Fix label on load
+document.getElementById('screenLabel').innerHTML = '<strong>Screen 1</strong> — Mother\'s Day prompt';
+
+// ── Working lines animation ──
+function animateWorkingLines() {
+  const ids = ['wl1','wl2','wl3'];
+  ids.forEach(id => document.getElementById(id).classList.remove('vis'));
+  ids.forEach((id, i) => {
+    setTimeout(() => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('vis');
+    }, 600 + i * 600);
+  });
+  // Auto-advance to screen 3 after 2.8s
+  setTimeout(() => {
+    if (current === 1) goTo(2);
+  }, 2800);
+}
+
+// ── Confirm booking ──
+function confirmBooking() {
+  showToast('Booked ✓ · Confirmation sent to Mom via WhatsApp');
+  setTimeout(() => goTo(5), 1200);
+}
+
+// ── Send morning message ──
+function sendMorning() {
+  showToast('Sent to Mom · WhatsApp');
+  setTimeout(() => goTo(7), 1200);
+}
+
+// ── Confirm ride ──
+function confirmRide() {
+  showToast('Lyft booked · Pickup 12:05 pm');
+  setTimeout(() => goTo(11), 1200);
+}
+
+// ── Send photo ──
+function sendPhoto() {
+  showToast('Sent to Mom · WhatsApp 🌸');
+}
+
+// ── Toast ──
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+// Keyboard nav
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextScreen();
+  if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   prevScreen();
+});
+</script>
+</body>
+</html>
